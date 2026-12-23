@@ -81,6 +81,8 @@ else:
 # =========================
 
 all_values = load_google_data()
+st.write("Nombre total de lignes récupérées :", len(all_values))
+st.write("Dernières lignes brutes reçues :", all_values[-10:])
 rations_values = load_rations_data()
 
 # =========================
@@ -88,6 +90,8 @@ rations_values = load_rations_data()
 # =========================
 
 df = clean_data(all_values)
+st.write("Dernières dates après nettoyage :", df["Date"].tail(15))
+st.write("Date maximale après nettoyage :", df["Date"].max())
 
 # =========================
 # VARIABLE SUIVI DES SAUTS
