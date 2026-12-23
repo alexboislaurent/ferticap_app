@@ -76,11 +76,10 @@ else:
     texte_jour = "Jours courts actuellement"
 
 
+
 # =========================
 # CONNEXION GOOGLE SHEETS
 # =========================
-
-all_values = load_google_data()
 
 @st.cache_data(ttl=60)
 def load_google_data():
@@ -88,18 +87,19 @@ def load_google_data():
     sheet = client.open_by_key(SHEET_ID)
     worksheet = sheet.worksheet("Labo routine total")
 
-    # Lecture directe des lignes contenant les dernières dates attendues
+    # Contrôle direct des lignes 1140 à 1200
     controle = worksheet.get("A1140:S1200")
 
     st.write("Contrôle direct des lignes 1140 à 1200 :")
     st.write(controle)
 
-    # Lecture des données complètes par blocs
+    # Lecture complète par blocs
     all_values = []
     taille_bloc = 1000
 
-    for debut in range(1, 50501, taille_bloc):
-        fin = debut + taille_bloc - 1
+    for debut in range(1, worksheet.row_count + 1, taille_bloc):
+        fin = min(debut + taille_bloc - 1, worksheet.row_count)
+
         bloc = worksheet.get(f"A{debut}:S{fin}")
 
         if not bloc:
@@ -107,7 +107,6 @@ def load_google_data():
 
         all_values.extend(bloc)
 
-        # Arrêt si le bloc ne contient aucune donnée
         if not any(
             str(cell).strip()
             for row in bloc
@@ -117,7 +116,11 @@ def load_google_data():
 
     return all_values
 
+
+# Chargement des données
+all_values = load_google_data()
 rations_values = load_rations_data()
+
 
 # =========================
 # DATA
