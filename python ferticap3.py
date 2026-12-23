@@ -78,6 +78,7 @@ else:
 
 
 
+
 # =========================
 # CONNEXION GOOGLE SHEETS
 # =========================
@@ -86,14 +87,12 @@ import streamlit as st
 import gspread
 from google.oauth2.service_account import Credentials
 
-
 SHEET_ID = "178LJjutfRAO0cvw4aCJ2RClOuMWv1-I94X0FL8Lcs0c"
 
 SCOPE = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
 ]
-
 
 def get_google_client():
     creds = Credentials.from_service_account_info(
@@ -108,35 +107,7 @@ def load_google_data():
     client = get_google_client()
     sheet = client.open_by_key(SHEET_ID)
     worksheet = sheet.worksheet("Labo routine total")
-
-    # Contrôle direct des lignes 1140 à 1200
-    controle = worksheet.get("A1140:S1200")
-
-    st.write("Contrôle direct des lignes 1140 à 1200 :")
-    st.write(controle)
-
-    # Lecture complète par blocs
-    all_values = []
-    taille_bloc = 1000
-
-    for debut in range(1, worksheet.row_count + 1, taille_bloc):
-        fin = min(debut + taille_bloc - 1, worksheet.row_count)
-
-        bloc = worksheet.get(f"A{debut}:S{fin}")
-
-        if not bloc:
-            break
-
-        all_values.extend(bloc)
-
-        if not any(
-            str(cell).strip()
-            for row in bloc
-            for cell in row
-        ):
-            break
-
-    return all_values
+    return worksheet.get_all_values()
 
 
 @st.cache_data(ttl=60)
@@ -147,7 +118,10 @@ def load_rations_data():
     return worksheet.get_all_values()
 
 
-# Chargement des données
+# =========================
+# CHARGEMENT DES DONNÉES
+# =========================
+
 all_values = load_google_data()
 rations_values = load_rations_data()
 
