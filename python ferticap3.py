@@ -81,8 +81,46 @@ else:
 # =========================
 
 all_values = load_google_data()
-st.write("Nombre total de lignes récupérées :", len(all_values))
-st.write("Dernières lignes brutes reçues :", all_values[-10:])
+
+# Diagnostic de la colonne Date dans Google Sheets
+headers = all_values[1]
+
+st.write("En-têtes récupérés :", headers)
+
+date_indices = [
+    i for i, nom in enumerate(headers)
+    if str(nom).strip().lower() == "date"
+]
+
+if date_indices:
+    date_index = date_indices[0]
+
+    dates_brutes = []
+
+    for numero_ligne, row in enumerate(all_values[2:], start=3):
+        valeur = row[date_index] if len(row) > date_index else ""
+
+        if str(valeur).strip():
+            dates_brutes.append((numero_ligne, valeur))
+
+    st.write("20 dernières dates non vides reçues depuis Google Sheets :")
+    st.write(dates_brutes[-20:])
+
+    st.write("Recherche des dates du 17 et du 23 décembre :")
+
+    lignes_recherche = []
+
+    for numero_ligne, row in enumerate(all_values, start=1):
+        texte = " ".join(str(cell) for cell in row)
+
+        if "17/12/2026" in texte or "23/12/2026" in texte:
+            lignes_recherche.append((numero_ligne, row))
+
+    st.write(lignes_recherche)
+
+else:
+    st.error("Colonne Date introuvable dans les en-têtes.")
+
 rations_values = load_rations_data()
 
 # =========================
@@ -90,8 +128,6 @@ rations_values = load_rations_data()
 # =========================
 
 df = clean_data(all_values)
-st.write("Dernières dates après nettoyage :", df["Date"].tail(15))
-st.write("Date maximale après nettoyage :", df["Date"].max())
 
 # =========================
 # VARIABLE SUIVI DES SAUTS
