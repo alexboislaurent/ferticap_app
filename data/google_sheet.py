@@ -25,8 +25,8 @@ def get_google_client():
 @st.cache_data(ttl=60)
 def load_google_data():
     """
-    Charge toutes les données Google Sheets
-    par blocs de 1000 lignes.
+    Charge les données par blocs de 1000 lignes.
+    Arrête la lecture lorsqu'un bloc est entièrement vide.
     """
 
     client = get_google_client()
@@ -35,31 +35,34 @@ def load_google_data():
 
     worksheet = sheet.worksheet("Labo routine total")
 
-    total_rows = worksheet.row_count
-
     all_values = []
 
     taille_bloc = 1000
 
-    # =========================
-    # LECTURE PAR BLOCS
-    # =========================
+    debut = 1
 
-    for debut in range(1, total_rows + 1, taille_bloc):
+    while debut <= worksheet.row_count:
 
-        fin = min(
-            debut + taille_bloc - 1,
-            total_rows
-        )
+        fin = debut + taille_bloc - 1
 
         bloc = worksheet.get(
             f"A{debut}:ZZ{fin}"
         )
 
+        # Arrêt si le bloc ne contient aucune donnée
+        if not bloc or not any(
+            str(cell).strip()
+            for row in bloc
+            for cell in row
+        ):
+            break
+
         all_values.extend(bloc)
 
+        debut = fin + 1
+
     st.write(
-        "Total des lignes récupérées :",
+        "Nombre de lignes récupérées :",
         len(all_values)
     )
 
@@ -68,9 +71,6 @@ def load_google_data():
 
 @st.cache_data(ttl=60)
 def load_rations_data():
-    """
-    Charge les données de l'onglet Rations.
-    """
 
     client = get_google_client()
 
@@ -78,8 +78,4 @@ def load_rations_data():
 
     worksheet = sheet.worksheet("Rations")
 
-    data = worksheet.get(
-        f"A1:ZZ{worksheet.row_count}"
-    )
-
-    return data
+    return worksheet.get_all_values()
