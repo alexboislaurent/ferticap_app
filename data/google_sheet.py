@@ -25,9 +25,8 @@ def get_google_client():
 @st.cache_data(ttl=60)
 def load_google_data():
     """
-    Charge les données de Google Sheets
-    en deux blocs pour tester la récupération
-    des lignes au-delà de 1000.
+    Charge toutes les données Google Sheets
+    par blocs de 1000 lignes.
     """
 
     client = get_google_client()
@@ -36,53 +35,31 @@ def load_google_data():
 
     worksheet = sheet.worksheet("Labo routine total")
 
+    total_rows = worksheet.row_count
+
+    all_values = []
+
+    taille_bloc = 1000
+
     # =========================
-    # DIAGNOSTIC
+    # LECTURE PAR BLOCS
     # =========================
+
+    for debut in range(1, total_rows + 1, taille_bloc):
+
+        fin = min(
+            debut + taille_bloc - 1,
+            total_rows
+        )
+
+        bloc = worksheet.get(
+            f"A{debut}:ZZ{fin}"
+        )
+
+        all_values.extend(bloc)
 
     st.write(
-        "Nombre de lignes dans la grille :",
-        worksheet.row_count
-    )
-
-    # =========================
-    # PREMIER BLOC
-    # =========================
-
-    partie_1 = worksheet.get(
-        "A1:ZZ1000"
-    )
-
-    # =========================
-    # DEUXIEME BLOC
-    # =========================
-
-    partie_2 = worksheet.get(
-        "A1001:ZZ1100"
-    )
-
-    # =========================
-    # RESULTATS
-    # =========================
-
-    st.write(
-        "Lignes récupérées partie 1 :",
-        len(partie_1)
-    )
-
-    st.write(
-        "Lignes récupérées partie 2 :",
-        len(partie_2)
-    )
-
-    # =========================
-    # ASSEMBLAGE
-    # =========================
-
-    all_values = partie_1 + partie_2
-
-    st.write(
-        "TOTAL DES LIGNES RECUPEREES :",
+        "Total des lignes récupérées :",
         len(all_values)
     )
 
