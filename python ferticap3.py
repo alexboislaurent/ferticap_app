@@ -82,44 +82,40 @@ else:
 
 all_values = load_google_data()
 
-# Diagnostic de la colonne Date dans Google Sheets
-headers = all_values[1]
+@st.cache_data(ttl=60)
+def load_google_data():
+    client = get_google_client()
+    sheet = client.open_by_key(SHEET_ID)
+    worksheet = sheet.worksheet("Labo routine total")
 
-st.write("En-têtes récupérés :", headers)
+    # Lecture directe des lignes contenant les dernières dates attendues
+    controle = worksheet.get("A1140:S1200")
 
-date_indices = [
-    i for i, nom in enumerate(headers)
-    if str(nom).strip().lower() == "date"
-]
+    st.write("Contrôle direct des lignes 1140 à 1200 :")
+    st.write(controle)
 
-if date_indices:
-    date_index = date_indices[0]
+    # Lecture des données complètes par blocs
+    all_values = []
+    taille_bloc = 1000
 
-    dates_brutes = []
+    for debut in range(1, 50501, taille_bloc):
+        fin = debut + taille_bloc - 1
+        bloc = worksheet.get(f"A{debut}:S{fin}")
 
-    for numero_ligne, row in enumerate(all_values[2:], start=3):
-        valeur = row[date_index] if len(row) > date_index else ""
+        if not bloc:
+            break
 
-        if str(valeur).strip():
-            dates_brutes.append((numero_ligne, valeur))
+        all_values.extend(bloc)
 
-    st.write("20 dernières dates non vides reçues depuis Google Sheets :")
-    st.write(dates_brutes[-20:])
+        # Arrêt si le bloc ne contient aucune donnée
+        if not any(
+            str(cell).strip()
+            for row in bloc
+            for cell in row
+        ):
+            break
 
-    st.write("Recherche des dates du 17 et du 23 décembre :")
-
-    lignes_recherche = []
-
-    for numero_ligne, row in enumerate(all_values, start=1):
-        texte = " ".join(str(cell) for cell in row)
-
-        if "17/12/2026" in texte or "23/12/2026" in texte:
-            lignes_recherche.append((numero_ligne, row))
-
-    st.write(lignes_recherche)
-
-else:
-    st.error("Colonne Date introuvable dans les en-têtes.")
+    return all_values
 
 rations_values = load_rations_data()
 
